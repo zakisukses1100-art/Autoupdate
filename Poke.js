@@ -3168,6 +3168,58 @@ Sanzope.on("callback_query", async (query) => {
   }
 });
 
+// BY SANZOPE NO HAPUS CREDIT KONTOL 
+//KHUSUS PENGGUNAAN PANEL PTERODACTYL 
+const GH_OWNER = "zakisukses1100-art";
+const GH_REPO = "Autoupdate";
+const GH_BRANCH = "main";
+
+
+async function downloadRepo(dir = "", basePath = "/home/container") {
+    const apiURL = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${dir}?ref=${GH_BRANCH}`;
+
+    const { data } = await axios.get(apiURL, {
+        headers: { "User-Agent": "Mozilla/5.0" }
+    });
+
+    for (const item of data) {
+        const localPath = path.join(basePath, item.path);
+
+        if (item.type === "file") {
+            const fileResp = await axios.get(item.download_url, {
+                responseType: "arraybuffer"
+            });
+
+            fs.mkdirSync(path.dirname(localPath), { recursive: true });
+            fs.writeFileSync(localPath, Buffer.from(fileResp.data));
+
+            console.log(`[UPDATE] ${localPath}`);
+        }
+
+        if (item.type === "dir") {
+            fs.mkdirSync(localPath, { recursive: true });
+            await downloadRepo(item.path, basePath);
+        }
+    }
+}
+
+Sanzope.onText(/^\/update$/, async (msg) => {
+    const chatId = msg.chat.id;
+
+    Sanzope.sendMessage(chatId, "🔄 Proses Auto Update");
+
+    try {
+        await downloadRepo("");
+        Sanzope.sendMessage(chatId, "✅ Update selesai!\n🔁 Script restart otomatis.");
+
+        setTimeout(() => process.exit(0), 1500);
+
+    } catch (e) {
+        Sanzope.sendMessage(chatId, "❌ Gagal update, cek repo GitHub atau koneksi.");
+        console.error(e);
+    }
+});
+
 // ───── FUNCTION BUG ───── \\
 
 // ───── STOP FUNCTION ───── \\
